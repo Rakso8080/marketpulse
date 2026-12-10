@@ -18,7 +18,7 @@
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
   padding: 12px 14px; min-width: 0;
 }
-.stat .k { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+.stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
 .stat .v { font-family: var(--mono); font-size: 20px; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat .s { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat .v.up { color: var(--up); } .stat .v.down { color: var(--down); } .stat .v.warn { color: var(--warn); }
@@ -67,7 +67,7 @@
 .card-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: auto; }
 .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
 .table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.table th { text-align: left; color: var(--faint); font-weight: 500; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.table th { text-align: left; color: var(--faint); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; padding: 7px 8px; border-bottom: 1px solid var(--line); }
 .table td { padding: 9px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .table tr.selected { background: var(--accent-soft); }
 .table tr.selected td { border-bottom-color: rgba(29,63,168,.18); }
@@ -83,7 +83,7 @@
 .check .ok { color: var(--up); } .check .no { color: var(--warn); }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
-.field label { font-size: 10.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.field label { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
 .field input, .field select {
   background: var(--bg-soft); color: var(--text); border: 1px solid var(--line);
   border-radius: 7px; padding: 7px 9px; font: inherit; font-size: 12px; outline: none;
@@ -114,14 +114,14 @@
 .card h2, .card h3 { font-size: 14px; }
 .metric-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); gap: 8px; }
 .metric { background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: 8px; padding: 9px 10px; }
-.metric .k { font-size: 9.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.metric .k { font-size: 9.5px; color: #616166; text-transform: uppercase; letter-spacing: .06em; }
 .metric .v { font-family: var(--mono); font-size: 15px; margin-top: 2px; }
 .chart-wrap { border: 1px solid var(--line-soft); border-radius: 8px; background: var(--bg-soft); padding: 8px; overflow: hidden; }
 .chart-wrap svg { display: block; width: 100%; height: 170px; }
 .wallet-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
 .addr { font-family: var(--mono); font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .notice { border-left: 2px solid var(--warn); background: var(--warn-soft); padding: 9px 11px; border-radius: 0 7px 7px 0; font-size: 11.5px; color: var(--muted); }
-.desk-note { border-left: 2px solid var(--line); background: var(--bg-soft); padding: 9px 11px; border-radius: 0 7px 7px 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.desk-note { border-left: 2px solid var(--line); background: var(--bg-soft); padding: 9px 11px; border-radius: 0 7px 7px 0; font-size: 11.5px; line-height: 1.45; color: var(--soft); }
 .notice.bad { border-color: var(--down); background: var(--down-soft); }
 .notice.ok { border-color: var(--up); background: var(--up-soft); }
 .modal { position: fixed; inset: 0; z-index: 80; background: rgba(11,11,12,.32); display: grid; place-items: center; padding: 20px; }

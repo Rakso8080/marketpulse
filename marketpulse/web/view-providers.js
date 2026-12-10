@@ -38,7 +38,7 @@
             "</div></div>" +
           "</section>" +
           '<section class="panel"><div class="panel-head"><h2>How requests are governed</h2></div><div class="panel-body">' +
-            '<ul style="margin:0;padding-left:18px;color:#6e6e73;font-size:12.5px;line-height:1.7">' +
+            '<ul style="margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;line-height:1.7">' +
               notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") +
               "<li>Responses are cached in SQLite with ETag revalidation, so repeated scans do not re-download data.</li>" +
               "<li>A <code>429</code> is respected as a stop signal, never retried into the limit.</li>" +

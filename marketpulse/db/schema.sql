@@ -170,6 +170,36 @@ CREATE TABLE IF NOT EXISTS opportunities (
 CREATE INDEX IF NOT EXISTS idx_opportunities_created ON opportunities(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_opportunities_type ON opportunities(signal_type);
 
+-- Signal journal: one row per unique signal and its later result. Every row is
+-- derived from opportunities or trade_signals; no source table is modified.
+-- The key includes the bar, so a repeated scan of the same setup cannot inflate
+-- the sample. Forward returns are raw close-to-close percentages at 5, 20 and
+-- 60 stored daily bars and stay NULL until those bars exist.
+CREATE TABLE IF NOT EXISTS signal_journal (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    source          TEXT NOT NULL CHECK (source IN ('scanner','sniper')),
+    source_id       INTEGER NOT NULL,
+    asset_id        INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+    symbol          TEXT NOT NULL,
+    rule            TEXT NOT NULL,
+    direction       TEXT NOT NULL CHECK (direction IN ('long','short','neutral')),
+    regime          TEXT,
+    regime_risk_off INTEGER,
+    regime_source   TEXT,
+    signal_bar_ts   INTEGER NOT NULL,
+    signal_at       TEXT NOT NULL,
+    entry_close     REAL NOT NULL,
+    occurrences     INTEGER NOT NULL DEFAULT 1,
+    fwd_5d_pct      REAL,
+    fwd_20d_pct     REAL,
+    fwd_60d_pct     REAL,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    UNIQUE (source, asset_id, rule, signal_bar_ts)
+);
+CREATE INDEX IF NOT EXISTS idx_signal_journal_bar ON signal_journal(signal_bar_ts DESC);
+CREATE INDEX IF NOT EXISTS idx_signal_journal_direction ON signal_journal(direction, signal_bar_ts DESC);
+
 -- ---------------------------------------------------------------------------
 -- Watchlist and alerts (no order execution anywhere in this system)
 -- ---------------------------------------------------------------------------

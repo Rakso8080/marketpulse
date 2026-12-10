@@ -210,6 +210,9 @@ class TradingRepository:
         )
         return _signal(row) if row else None
 
+    def signal_count(self) -> int:
+        return int(self.db.scalar("SELECT COUNT(*) FROM trade_signals") or 0)
+
     def latest_signals(self, limit: int = 30, status: Optional[str] = None) -> List[Dict[str, Any]]:
         sql = "SELECT * FROM trade_signals WHERE 1=1"
         params: List[Any] = []

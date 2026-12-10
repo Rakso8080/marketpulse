@@ -185,14 +185,9 @@
     var area = line + " L" + (w - pad).toFixed(2) + " " + (h - pad) + " L" + pad + " " + (h - pad) + " Z";
     var lineColor = muted ? "#c3c3be" : "#b5b5b0";
     var dotColor = "#77777c";
-    var gid = "sg" + Math.random().toString(36).slice(2, 8);
     var tip = points[points.length - 1];
     return '<svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">' +
-      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0%" stop-color="' + lineColor + '" stop-opacity="0.18"/>' +
-        '<stop offset="100%" stop-color="' + lineColor + '" stop-opacity="0"/>' +
-      "</linearGradient></defs>" +
-      '<path d="' + area + '" fill="url(#' + gid + ')"/>' +
+      '<path d="' + area + '" fill="' + lineColor + '" fill-opacity="0.07"/>' +
       '<path class="spark-line" d="' + line + '" fill="none" stroke="' + lineColor + '" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>' +
       '<circle class="spark-dot" cx="' + tip[0].toFixed(2) + '" cy="' + tip[1].toFixed(2) + '" r="1.9" fill="' + dotColor + '"/>' +
     "</svg>";

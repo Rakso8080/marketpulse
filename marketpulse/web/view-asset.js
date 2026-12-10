@@ -59,12 +59,12 @@
     for (var g = 0; g <= 4; g++) {
       var gy = padT + (plotH * g) / 4;
       var price = maxP - (spanP * g) / 4;
-      parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="#e8e8e4" stroke-width="1"/>');
+      parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="rgba(11,11,12,.08)" stroke-width="1"/>');
       parts.push('<text x="' + (padL + plotW + 8) + '" y="' + (gy + 3.5).toFixed(1) + '" fill="#717176" font-size="' + priceFont.toFixed(1) + '" font-family="Inter Tight, Inter, sans-serif">' + esc(money(price)) + "</text>");
     }
 
     // volume grid baseline
-    parts.push('<line x1="' + padL + '" y1="' + (volTop + volH) + '" x2="' + (padL + plotW) + '" y2="' + (volTop + volH) + '" stroke="#e8e8e4" stroke-width="1"/>');
+    parts.push('<line x1="' + padL + '" y1="' + (volTop + volH) + '" x2="' + (padL + plotW) + '" y2="' + (volTop + volH) + '" stroke="rgba(11,11,12,.08)" stroke-width="1"/>');
     parts.push('<text x="' + (padL + plotW + 8) + '" y="' + (volTop + 10) + '" fill="#717176" font-size="' + volFont.toFixed(1) + '" font-family="Inter Tight, Inter, sans-serif">vol</text>');
 
     // Some free sources (CoinGecko) only publish a daily close, which makes
@@ -74,17 +74,13 @@
     }).length > bars.length * 0.8;
 
     if (closeOnly) {
-      var gid = "cg" + Math.random().toString(36).slice(2, 8);
       var rising = bars[bars.length - 1].close >= bars[0].close;
-      var tint = rising ? "#3f8f63" : "#bd6a5c";
+      var tint = rising ? "#167a4a" : "#b23a2e";
       var pointPath = bars.map(function (b, i) {
         return (i ? "L" : "M") + x(i).toFixed(2) + " " + y(b.close).toFixed(2);
       }).join(" ");
       var baseline = padT + plotH;
-      parts.push('<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0%" stop-color="' + tint + '" stop-opacity="0.24"/>' +
-        '<stop offset="100%" stop-color="' + tint + '" stop-opacity="0"/></linearGradient></defs>');
-      parts.push('<path d="' + pointPath + " L" + x(bars.length - 1).toFixed(2) + " " + baseline + " L" + x(0).toFixed(2) + " " + baseline + ' Z" fill="url(#' + gid + ')"/>');
+      parts.push('<path d="' + pointPath + " L" + x(bars.length - 1).toFixed(2) + " " + baseline + " L" + x(0).toFixed(2) + " " + baseline + ' Z" fill="' + tint + '" fill-opacity="0.08"/>');
       parts.push('<path d="' + pointPath + '" fill="none" stroke="' + tint + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>');
     }
 
@@ -92,7 +88,7 @@
     bars.forEach(function (b, i) {
       var open = isNum(b.open) ? b.open : b.close;
       var up = b.close >= open;
-      var color = up ? "#3f8f63" : "#bd6a5c";
+      var color = up ? "#167a4a" : "#b23a2e";
       var cx = x(i);
       if (!closeOnly) {
         var high = isNum(b.high) ? b.high : Math.max(open, b.close);
@@ -243,11 +239,15 @@
       "</div>" +
       factsHtml(analysis.facts);
 
-    if (analysis.interpretation) {
+    var interpretation = analysis.interpretation;
+    var aiText = typeof interpretation === "string"
+      ? interpretation
+      : interpretation && interpretation.text;
+    if (aiText) {
       html +=
         '<div class="ai-block"><div class="ai-head"><span>AI interpretation \u2014 not verified</span>' +
-          "<span>" + esc(analysis.model || "local model") + "</span></div>" +
-          '<div class="ai-body">' + esc(analysis.interpretation) + "</div></div>";
+          "<span>" + esc(analysis.model || interpretation.model || "local model") + "</span></div>" +
+          '<div class="ai-body">' + esc(aiText) + "</div></div>";
     } else {
       html +=
         '<div class="ai-note"><strong>No AI interpretation</strong>' +

@@ -301,6 +301,7 @@ SQLite in WAL mode at `data/marketpulse.db` (override with `MARKETPULSE_DATA_DIR
 | `filings` | SEC filings metadata + links |
 | `analyses` | facts JSON, interpretation JSON, evidence JSON, verdict, confidence, model, notes |
 | `scan_runs`, `opportunities` | scanner runs and the exact facts/thresholds per signal |
+| `signal_journal` | one row per unique scanner/Sniper signal with its regime and 5/20/60-bar outcome |
 | `watchlist`, `alert_rules`, `alert_events` | user state; alerts are local records only |
 | `provider_runs` | audit of every provider operation (status, items, requests, cache hits, error) |
 | `missions` | spider goal, kind, budget, plan, status, report JSON |
@@ -388,6 +389,28 @@ recorded in `scan_runs`.
 
 Alert rules (`alert_rules`) fire at most once per asset/signal per 6 hours and write local
 `alert_events`; nothing is emailed or pushed by this build.
+
+### Signal journal: what happened next
+
+`signal_journal` measures the signals instead of adding more of them. Every scanner signal and
+Sniper setup is copied into one row, together with the market regime at its bar (the same
+`RegimeSeries` the desk uses) and the raw close-to-close return at **5, 20 and 60 stored daily
+bars**. An outcome stays `NULL` until those bars exist; nothing is filled in early.
+
+The unique key is source + asset + rule + signal bar. Six scan runs on the same day therefore
+produce one row per setup, not six: `occurrences` counts the repeats. A signal with no stated
+direction (`volume_spike`, `news_burst`) is stored as an observation but kept out of the hit-rate
+denominator. A short is a hit when the price falls. The direction is the one the rule states:
+breakout above/below, bullish/bearish crossover, positive/negative news tone, or a price move in
+the same direction (continuation). Costs are not included.
+
+`GET /api/journal` materializes the derived rows and returns the pooled number; `python3 -m
+marketpulse journal` prints the same report. With a fresh price copy (2026-12-10, BTC and SOL
+only before CoinGecko's rate limit) five directional signals were measurable: **5 days: 100% hit,
++5.02% average; 20 days: 100% hit, +20.91% average;
+60 days: still pending**. All five were shorts in a falling market, so this is one regime and a
+tiny sample, not evidence of an edge. In the stored database the price bars ended 2026-11-09, so
+the journal correctly reports every outcome as pending until the next sync.
 
 ---
 
@@ -1068,6 +1091,7 @@ client asks for HTML at `/`.
 | GET | `/api/analyses` | recent analyses |
 | GET | `/api/news?symbol=&category=&limit=` | stored headlines |
 | GET | `/api/opportunities?type=&severity=&since=` | scanner signals |
+| GET | `/api/journal` | signal journal: unique signals, regime and 5/20/60-bar outcomes (derived) |
 | POST | `/api/scan` | run scanner with threshold overrides |
 | GET | `/api/scans` | recent runs |
 | GET/POST | `/api/watchlist` | list / add (`{"symbol": "BTC"}`) |
@@ -1293,7 +1317,7 @@ Run on this machine, November 5 2026:
   qualifying rule falls back explicitly; the allowlist includes JTO and excludes USDC through the
   `ASSETS` table; and Binance history pages backwards with `endTime` and writes all 1,200 requested
   bars from two pages.
-* `python3 -m unittest discover -s tests` — **183 tests, all passing** (indicators, sentiment,
+* `python3 -m unittest discover -s tests` — **233 tests, all passing** (indicators, sentiment,
   de-duplication, cache/rate-limit/robots/redaction, scanner rules, analysis contract, SEC and
   Alpha Vantage parsing, router/ASGI/CORS, dashboard negotiation, spider policy and redirects,
   quote grounding, financial-table extraction and report rows, number conflicts, planner/synthesis,

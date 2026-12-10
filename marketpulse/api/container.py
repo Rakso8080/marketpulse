@@ -20,7 +20,7 @@ from marketpulse.db import Database, Repositories, build_repositories
 from marketpulse.logging_setup import configure_logging, get_logger
 from marketpulse.providers import CachedFetcher, Providers, build_providers
 from marketpulse.research import ResearchCrawler
-from marketpulse.services import AutomationService, IngestService, ResearchService
+from marketpulse.services import AutomationService, IngestService, ResearchService, SignalJournal
 from marketpulse.spider.browser import BrowserDriver
 from marketpulse.spider.runner import MissionService
 from marketpulse.trading.scheduler import TradingScheduler
@@ -46,6 +46,7 @@ class AppContainer:
     trading: TradingService
     trading_scheduler: TradingScheduler
     research_flow: ResearchCrawler
+    journal: SignalJournal
     router: Any  # Router; typed loosely to avoid a circular import
     started_at: float
 
@@ -142,6 +143,7 @@ def build_container(settings: Optional[Settings] = None, initialize_db: bool = T
     trading = TradingService(settings, repos, fetcher, ollama=ollama)
     trading_scheduler = TradingScheduler(trading)
     research_flow = ResearchCrawler(repos, fetcher)
+    journal = SignalJournal(repos)
 
     container = AppContainer(
         settings=settings,
@@ -159,6 +161,7 @@ def build_container(settings: Optional[Settings] = None, initialize_db: bool = T
         trading=trading,
         trading_scheduler=trading_scheduler,
         research_flow=research_flow,
+        journal=journal,
         router=None,
         started_at=time.time(),
     )

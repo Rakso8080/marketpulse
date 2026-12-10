@@ -111,7 +111,7 @@
     function render(status) {
       var signals = status.signals || [];
       var head = '<div class="panel-head"><div><h2>Signal board</h2><p class="muted small">Daily-bar setups after the UTC close. A rejected signal is kept so you can see why the desk did nothing.</p></div>' +
-        '<div class="actions"><button class="btn" data-action="scan">Run scan</button><button class="btn" data-action="backfill">Backfill history</button></div></div>';
+        '<div class="actions"><button class="btn btn-accent" data-action="scan">Run scan</button><button class="btn" data-action="backfill">Backfill history</button></div></div>';
       var scan = lastScanCard(status.last_scan, status);
       if (!signals.length) {
         panel.innerHTML = head + scan + '<div class="empty"><strong>No signals stored yet.</strong><br>Run a scan. The strategy only emits a setup when its deterministic rules fire; no setup is a valid result.</div>';

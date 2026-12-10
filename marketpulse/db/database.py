@@ -18,7 +18,7 @@ from marketpulse.logging_setup import get_logger
 log = get_logger("marketpulse.db")
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 class Database:
@@ -136,6 +136,7 @@ class Database:
             "filings",
             "analyses",
             "opportunities",
+            "signal_journal",
             "watchlist",
             "provider_runs",
             "http_cache",

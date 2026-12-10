@@ -14,7 +14,7 @@
     function render(status) {
       var positions = (status.paper && status.paper.positions) || [];
       var head = '<div class="panel-head"><div><h2>Paper positions</h2><p class="muted small">Filled with 10 bps fees and 50 bps slippage. Stops and targets are checked by the guard.</p></div>' +
-        '<div class="actions"><button class="btn" data-action="guard">Run guard</button><button class="btn" data-action="reset-paper">Reset paper</button></div></div>';
+        '<div class="actions"><button class="btn btn-accent" data-action="guard">Run guard</button><button class="btn" data-action="reset-paper">Reset paper</button></div></div>';
       if (!positions.length) {
         panel.innerHTML = head + '<div class="empty">No open paper positions. The desk only opens one when a signal is approved and executed.</div>';
         return;

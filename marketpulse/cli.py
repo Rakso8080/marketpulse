@@ -131,6 +131,46 @@ def cmd_scan(container: AppContainer, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_journal(container: AppContainer, args: argparse.Namespace) -> int:
+    report = container.journal.sync()
+    if args.json:
+        _print_json(report)
+        return 0
+    summary = report["summary"]
+    duplicates = summary["occurrences"] - summary["signals"]
+    print(
+        "Signal journal — {} unique signals ({} directional, {} observations)".format(
+            summary["signals"], summary["directional"], summary["neutral"]
+        )
+    )
+    print(
+        "  {} stored scanner hits and {} Sniper signals; {} duplicates merged".format(
+            summary["scanner_rows"], summary["sniper_rows"], duplicates
+        )
+    )
+    print("  Price data through: {}".format(report.get("data_through") or "—"))
+    for horizon in report["horizons"]:
+        if horizon["measured"]:
+            print(
+                "  {:>2}d: {:>5.1f}% hit, {:+.2f}% average ({} measured, {} pending)".format(
+                    horizon["days"],
+                    horizon["hit_rate"],
+                    horizon["avg_return_pct"],
+                    horizon["measured"],
+                    horizon["pending"],
+                )
+            )
+        else:
+            print(
+                "  {:>2}d: not measurable yet ({} pending)".format(
+                    horizon["days"], horizon["pending"]
+                )
+            )
+    if report["skipped"]:
+        print("\n  skipped: {}".format(", ".join(report["skipped"][:5])))
+    return 0
+
+
 def cmd_analyze(container: AppContainer, args: argparse.Namespace) -> int:
     try:
         result = container.research.analyze(args.asset, include_ai=not args.no_ai, refresh=args.refresh)
@@ -411,6 +451,12 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--limit", type=int, default=500)
     scan.add_argument("--json", action="store_true")
     scan.set_defaults(func=cmd_scan)
+
+    journal = sub.add_parser(
+        "journal", help="measure stored signals 5, 20 and 60 days later"
+    )
+    journal.add_argument("--json", action="store_true")
+    journal.set_defaults(func=cmd_journal)
 
     analyze = sub.add_parser("analyze", help="research one asset (facts + optional AI text)")
     analyze.add_argument("asset", help="symbol, CoinGecko id, or CIK")

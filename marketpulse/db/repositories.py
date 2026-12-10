@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from marketpulse.db.database import Database
+from marketpulse.db.journal_repository import JournalRepository
 from marketpulse.db.research_repository import ResearchRepository
 from marketpulse.db.trading_repository import TradingRepository
 from marketpulse.domain import (
@@ -313,6 +314,35 @@ class PriceRepository:
             "SELECT * FROM price_bars WHERE asset_id=? ORDER BY ts DESC LIMIT 1", (asset_id,)
         )
         return dict(row) if row else None
+
+    def bar_at_or_before(
+        self, asset_id: int, ts: int, granularity: str = "1d"
+    ) -> Optional[Dict[str, Any]]:
+        """The completed bar a signal computed at ``ts`` could actually see."""
+        row = self.db.query_one(
+            "SELECT * FROM price_bars WHERE asset_id=? AND granularity=? AND ts<=? "
+            "ORDER BY ts DESC LIMIT 1",
+            (int(asset_id), granularity, int(ts)),
+        )
+        return dict(row) if row else None
+
+    def bars_after(
+        self, asset_id: int, ts: int, limit: int = 60, granularity: str = "1d"
+    ) -> List[Dict[str, Any]]:
+        return [
+            dict(r)
+            for r in self.db.query(
+                "SELECT * FROM price_bars WHERE asset_id=? AND granularity=? AND ts>? "
+                "ORDER BY ts ASC LIMIT ?",
+                (int(asset_id), granularity, int(ts), int(limit)),
+            )
+        ]
+
+    def latest_ts(self, granularity: str = "1d") -> Optional[int]:
+        value = self.db.scalar(
+            "SELECT MAX(ts) FROM price_bars WHERE granularity=?", (granularity,)
+        )
+        return int(value) if value is not None else None
 
 
 class NewsRepository:
@@ -702,6 +732,9 @@ class ScanRepository:
             item["thresholds"] = _json_load(item.pop("threshold_json", "{}"), {})
             out.append(item)
         return out
+
+    def count_opportunities(self) -> int:
+        return int(self.db.scalar("SELECT COUNT(*) FROM opportunities") or 0)
 
     def latest_run(self) -> Optional[Dict[str, Any]]:
         row = self.db.query_one("SELECT * FROM scan_runs ORDER BY id DESC LIMIT 1")
@@ -1442,6 +1475,7 @@ class Repositories:
     automation: AutomationRepository
     trading: TradingRepository
     research: ResearchRepository
+    journal: JournalRepository
 
 
 def build_repositories(db: Database) -> Repositories:
@@ -1462,4 +1496,5 @@ def build_repositories(db: Database) -> Repositories:
         automation=AutomationRepository(db),
         trading=TradingRepository(db),
         research=ResearchRepository(db),
+        journal=JournalRepository(db),
     )

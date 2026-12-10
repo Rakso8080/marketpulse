@@ -330,6 +330,12 @@ def build_router(container: Any) -> Router:
             }
         )
 
+    @router.get("/api/journal", "Signal journal with 5/20/60-day outcomes (derived)")
+    def journal(request: Request) -> Response:
+        # The journal is a materialized view of stored signals; syncing only
+        # writes derived rows and never changes a source signal or a price bar.
+        return Response.json(container.journal.sync())
+
     @router.post("/api/scan", "Run the opportunity scanner")
     def scan(request: Request) -> Response:
         body = request.json()
