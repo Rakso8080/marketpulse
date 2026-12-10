@@ -7,6 +7,10 @@ and optionally asks a local Ollama model to *explain* those facts — never to i
 Runs on a stock macOS Python 3.9 with no paid subscriptions, no cloud hosting and no mandatory
 API keys.
 
+**Public static demo:** [rakso8080.github.io/marketpulse](https://rakso8080.github.io/marketpulse/)
+— the redesigned dashboard with fixed sample data. It is read-only and needs no Python server;
+actions are disabled. The full app still runs locally.
+
 > **Scope of this build.** A working local app: data collection, storage, analysis, opportunity
 > scanning, a dependency-free dashboard, a browser research agent (“the spider”) that drives its
 > own Chrome window and writes an evidence-first report, and a local scheduler that produces a

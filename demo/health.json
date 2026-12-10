@@ -1,0 +1,101 @@
+{
+  "status": "ok",
+  "version": "0.1.0",
+  "uptime_seconds": 6574,
+  "python": "3.9.6",
+  "platform": "demo",
+  "database": {
+    "ok": true,
+    "path": "data/marketpulse.db",
+    "schema_version": 7,
+    "size_bytes": 16097280,
+    "counts": {
+      "assets": 17,
+      "quotes": 12,
+      "price_bars": 8288,
+      "news_items": 1381,
+      "filings": 0,
+      "analyses": 7,
+      "opportunities": 28,
+      "signal_journal": 17,
+      "watchlist": 2,
+      "provider_runs": 102,
+      "http_cache": 77,
+      "missions": 78,
+      "mission_findings": 1691,
+      "briefings": 19,
+      "trade_signals": 2,
+      "orders": 4,
+      "positions": 2,
+      "backtest_runs": 22,
+      "trading_events": 77,
+      "trading_scans": 27,
+      "research_runs": 10,
+      "research_observations": 66
+    }
+  },
+  "providers": [
+    {
+      "slug": "coingecko",
+      "available": true,
+      "requires_key": false,
+      "reason": null
+    },
+    {
+      "slug": "alphavantage",
+      "available": false,
+      "requires_key": true,
+      "reason": "Alpha Vantage is not configured (set ALPHA_VANTAGE_API_KEY)"
+    },
+    {
+      "slug": "sec",
+      "available": false,
+      "requires_key": false,
+      "reason": "SEC_USER_AGENT is not set. EDGAR requires a contact address, e.g. 'MarketPulse/0.1 your-email@example.com'."
+    },
+    {
+      "slug": "rss",
+      "available": true,
+      "requires_key": false,
+      "reason": null
+    },
+    {
+      "slug": "reddit",
+      "available": false,
+      "requires_key": true,
+      "reason": "Reddit (OAuth) is not configured (set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET)"
+    }
+  ],
+  "ollama": {
+    "available": true,
+    "base_url": "http://127.0.0.1:11434",
+    "models": [
+      "qwen3:8b"
+    ],
+    "model": "qwen3:8b",
+    "reason": null
+  },
+  "spider": {
+    "enabled": false,
+    "note": "Disabled in the static demo."
+  },
+  "trading": {
+    "enabled": true,
+    "mode": "paper",
+    "live_configured": false,
+    "scheduler": {
+      "running": true,
+      "poll_seconds": 20.0
+    }
+  },
+  "cache": {
+    "entries": 77,
+    "bytes": 3288398
+  },
+  "freshness": {
+    "latest_quote_fetched_at": "2026-12-10T12:34:28Z",
+    "latest_news_fetched_at": "2026-12-10T12:34:32Z",
+    "last_scan_at": "2026-11-09T10:06:54Z"
+  },
+  "disclaimer": "Research output only. Not investment advice. Facts are computed from stored market data and may be delayed or incomplete; AI text can be wrong. Nothing here is a prediction or a guarantee."
+}

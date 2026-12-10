@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f7f7f5">
+<title>Sniper — MarketPulse</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./sniper.css">
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+<div class="demo-banner"><span class="demo-tag">Demo</span><span>Read-only snapshot · sample data from 10 Dec 2026</span><span class="demo-extra">·</span><a class="demo-extra" href="https://github.com/Rakso8080/marketpulse" target="_blank" rel="noopener">Source</a></div>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="index.html" aria-label="MarketPulse home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28">
+          <path d="M2 22 L9 14 L14 19 L21 8 L30 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="30" cy="18" r="2.6" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-text"><span class="brand-name"><strong>Market</strong>Pulse</span><span class="brand-sub">sniper desk</span></span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="index.html"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Hub</a>
+      <a href="index.html#/briefing"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Briefing</a>
+      <a href="index.html#/spider"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><path d="M10.5 7.4 6.4 15.6M13.5 7.4l4.1 8.2M7.6 18h8.8"/></svg>Spider</a>
+      <a href="sniper.html" class="active"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Sniper</a>
+    </nav>
+    <div class="side-section">
+      <div class="side-head"><span>Desk rules</span></div>
+      <div class="sniper-rules">
+        <p>Spot only. No leverage.</p>
+        <p>0.5% risk per trade.</p>
+        <p>Live requires a passing backtest and a positive paper track record.</p>
+        <p>Phantom stays read-only.</p>
+      </div>
+    </div>
+    <div class="side-foot">
+      <div class="health-pill"><span class="dot" id="health-dot"></span><span id="health-text">loading…</span></div>
+      <p class="disclaimer">Research and automation only. Not investment advice. A bot can lose the entire trading balance.</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Sniper</h1>
+        <p class="muted small">Deterministic swing signals, paper fills, backtests and a guarded Solana execution path.</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="mode-badge" id="mode-badge">paper</span>
+        <button class="btn" id="refresh-btn">Refresh</button>
+        <button class="btn btn-danger" id="kill-btn">Kill switch</button>
+      </div>
+    </header>
+
+    <main class="view sniper-view">
+      <section class="desk-strip" id="desk-strip">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </section>
+
+      <div class="notice bad" id="safety-notice" role="status" hidden></div>
+
+      <div class="tabbar" role="tablist">
+        <button class="tab active" data-tab="signals">Signals</button>
+        <button class="tab" data-tab="positions">Positions</button>
+        <button class="tab" data-tab="backtest">Backtest lab</button>
+        <button class="tab" data-tab="research">Research</button>
+        <button class="tab" data-tab="bot">Bot &amp; wallet</button>
+        <button class="tab" data-tab="audit">Audit</button>
+      </div>
+
+      <section id="panel" class="panel" aria-live="polite">
+        <div class="skeleton-wrap"><div class="skeleton"></div><div class="skeleton"></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="assertive"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card" id="modal-card"></div></div>
+<script src="./mock-api.js"></script>
+<script src="./api.js"></script>
+<script src="./sniper-ui.js"></script>
+<script src="./desk-signals.js"></script>
+<script src="./desk-positions.js"></script>
+<script src="./desk-backtest.js"></script>
+<script src="./desk-research.js"></script>
+<script src="./desk-bot.js"></script>
+<script src="./desk-audit.js"></script>
+<script src="./sniper.js"></script>
+</body>
+</html>
