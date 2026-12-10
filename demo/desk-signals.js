@@ -97,13 +97,19 @@
       }
     }
     var rows = results.map(function (o) {
-      var outcome = o.outcome || "skipped";
-      var pill = outcome === "signal" ? "long" : outcome === "rejected" ? "rejected" : "";
+      var outcome = o.execution === "blocked" ? "blocked" : (o.outcome || "skipped");
+      var pill = outcome === "signal" ? "long" : outcome === "rejected" || outcome === "blocked" ? "rejected" : "";
       var regime = o.regime && o.regime.label ? o.regime.label : "—";
-      return "<tr><td><b>" + esc(o.symbol) + '</b></td><td class="mono" data-label="Bars">' + esc(o.bars || 0) + '</td><td class="mono" data-label="Regime">' + esc(regime) + '</td><td data-label="Outcome"><span class="pill ' + pill + '">' + esc(outcome) + '</span></td><td class="muted small scan-why" data-label="Why">' + esc(scanWhy(o, ruleMeta)) + "</td></tr>";
+      var why = scanWhy(o, ruleMeta);
+      if (o.execution === "blocked" && o.preflight) {
+        why = "Preflight blocked: " + (o.preflight.reason || "failed");
+      } else if (o.preflight) {
+        why = (o.preflight.passed ? "Preflight passed. " : "Preflight not ready: " + (o.preflight.reason || "failed") + ". ") + why;
+      }
+      return "<tr><td><b>" + esc(o.symbol) + '</b></td><td class="mono" data-label="Bars">' + esc(o.bars || 0) + '</td><td class="mono" data-label="Regime">' + esc(regime) + '</td><td data-label="Outcome"><span class="pill ' + pill + '">' + esc(outcome) + '</span></td><td class="muted small scan-why" data-label="Why">' + esc(why) + "</td></tr>";
     }).join("");
     return '<div class="card"><div class="panel-head"><div><h3>Last scan</h3><p class="muted small">' + esc(date(scan.scanned_at)) + " · " + esc(scan.mode) + " · rule " + esc(scan.rule || "—") + " · " + esc(scan.signal_count || 0) + " signal(s). " + esc(scan.message || "Every symbol decision is shown, including stand-downs.") + "</p></div></div>" +
-      '<p class="desk-note">' + esc(note) + "</p>" +
+      '<p class="desk-note">' + esc(note) + " A signal is not an order: automatic entries must also pass the pre-trade test." + "</p>" +
       (rows ? '<table class="table scan-table"><thead><tr><th>Asset</th><th>Bars</th><th>Regime</th><th>Outcome</th><th>Why</th></tr></thead><tbody>' + rows + "</tbody></table>" : '<div class="empty">This scan stored no per-symbol rows (for example, it was refused before the universe was read).</div>') + "</div>";
   }
 

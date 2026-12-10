@@ -23,6 +23,7 @@ DEFAULT_FEE_BPS = 10.0
 DEFAULT_SLIPPAGE_BPS = 50.0
 WALK_FORWARD_FOLDS = 5
 WALK_FORWARD_IN_SAMPLE_RATIO = 0.5
+MIN_FOLD_TRADES = 3
 LEGACY_GATE_KEYS = ("oos_trades", "oos_profit_factor", "oos_expectancy_pct")
 
 
@@ -369,6 +370,11 @@ def _walk_forward_gate(
         for index, (fold, count) in enumerate(zip(fold_results, fold_trades))
         if count == 0
     ]
+    thin_folds = [
+        str(fold.get("fold") or index + 1)
+        for index, (fold, count) in enumerate(zip(fold_results, fold_trades))
+        if 0 < count < MIN_FOLD_TRADES
+    ]
     positive_folds = [
         fold
         for fold, count in zip(fold_results, fold_trades)
@@ -388,6 +394,17 @@ def _walk_forward_gate(
                 "all {} folds traded".format(len(fold_results))
                 if not empty_folds
                 else "fold(s) {} have no trades".format(", ".join(empty_folds))
+            ),
+        },
+        {
+            "name": "fold_sample",
+            "passed": not thin_folds,
+            "detail": (
+                "every fold has at least {} trades".format(MIN_FOLD_TRADES)
+                if not thin_folds
+                else "fold(s) {} have fewer than {} trades".format(
+                    ", ".join(thin_folds), MIN_FOLD_TRADES
+                )
             ),
         },
         {

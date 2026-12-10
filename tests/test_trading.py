@@ -11,6 +11,7 @@ from marketpulse.api.router import Request
 from marketpulse.config import Settings
 from marketpulse.domain import AssetRecord, BarRecord
 from marketpulse.trading import backtest as backtest_engine
+from marketpulse.trading import preflight as preflight_engine
 from marketpulse.trading import regime as regime_engine
 from marketpulse.trading import rules as rulebook
 from marketpulse.trading import strategy
@@ -217,6 +218,19 @@ class StrategyTests(unittest.TestCase):
         self.assertFalse(decision.approved)
         self.assertIn("daily_loss", [c["name"] for c in decision.checks if not c["passed"]])
 
+    def test_quality_and_reward_risk_checks_reject_a_weak_setup(self):
+        candidate = self._candidate()
+        candidate.score = 0.45
+        candidate.confidence = 0.4
+        candidate.rr = 1.7
+        portfolio = Portfolio(equity=10000, cash=10000, invested=0, open_positions=0, day_pnl=0, day_start_equity=10000)
+        decision = risk_evaluate(candidate, portfolio, RiskConfig())
+        failed = [item["name"] for item in decision.checks if not item["passed"]]
+        self.assertFalse(decision.approved)
+        self.assertIn("score", failed)
+        self.assertIn("confidence", failed)
+        self.assertIn("rr", failed)
+
 
 def _flat_bars(count=220, start=1700000000, close=100.0, band=6):
     return [
@@ -318,6 +332,104 @@ class RuleTests(unittest.TestCase):
         candidate.symbol = "USDC"
         rejected = risk_evaluate(candidate, portfolio, RiskConfig())
         self.assertFalse(next(c for c in rejected.checks if c["name"] == "allowlist")["passed"])
+
+
+class PreflightTests(unittest.TestCase):
+    def _signal(self, **overrides):
+        values = {
+            "symbol": "SOL",
+            "asset_id": 7,
+            "strategy": "composite",
+            "direction": "long",
+            "score": 0.72,
+            "entry": 100.0,
+            "stop": 90.0,
+            "target": 125.0,
+            "rr": 2.5,
+            "confidence": 0.66,
+        }
+        values.update(overrides)
+        return SignalCandidate(**values)
+
+    def _run(self, **overrides):
+        values = {
+            "id": 12,
+            "status": "completed",
+            "strategy": "composite",
+            "gate": {
+                "passed": True,
+                "method": "walk_forward",
+                "folds": 5,
+                "fold_results": [{"fold": index} for index in range(1, 6)],
+                "selected_rules": ["composite"],
+            },
+            "metrics": {
+                "trades": 50,
+                "expectancy_pct": 0.4,
+                "profit_factor": 1.4,
+                "max_drawdown_pct": 8.0,
+                "concentration": 0.2,
+            },
+        }
+        values.update(overrides)
+        return values
+
+    def test_a_clean_signal_with_fresh_evidence_passes(self):
+        result = preflight_engine.evaluate(
+            signal=self._signal(),
+            rule_id="composite",
+            strategy_id="composite",
+            run=self._run(),
+            regime=_regime_up(),
+            age_days=2.0,
+        )
+        self.assertTrue(result["passed"])
+        self.assertIsNone(result["reason"])
+        self.assertTrue(all(item["passed"] for item in result["checks"]))
+
+    def test_risk_off_missing_or_stale_evidence_blocks_the_entry(self):
+        risk_off = Regime(
+            source="BTC",
+            available=True,
+            trend="down",
+            change_20d_pct=-12.0,
+            slope_20d_pct=-2.0,
+            close=100.0,
+            bars=200,
+        )
+        cases = [
+            (self._run(), risk_off, 2.0, "regime"),
+            (None, _regime_up(), 2.0, "backtest"),
+            (self._run(), _regime_up(), 45.0, "backtest_fresh"),
+        ]
+        for run, regime, age, expected in cases:
+            with self.subTest(failure=expected):
+                result = preflight_engine.evaluate(
+                    signal=self._signal(),
+                    rule_id="composite",
+                    strategy_id="composite",
+                    run=run,
+                    regime=regime,
+                    age_days=age,
+                )
+                failed = [item["name"] for item in result["checks"] if not item["passed"]]
+                self.assertFalse(result["passed"])
+                self.assertIn(expected, failed)
+
+    def test_weak_signal_is_blocked_before_the_order(self):
+        result = preflight_engine.evaluate(
+            signal=self._signal(score=0.5, confidence=0.4, rr=1.7),
+            rule_id="composite",
+            strategy_id="composite",
+            run=self._run(),
+            regime=_regime_up(),
+            age_days=2.0,
+        )
+        failed = [item["name"] for item in result["checks"] if not item["passed"]]
+        self.assertFalse(result["passed"])
+        self.assertIn("score", failed)
+        self.assertIn("confidence", failed)
+        self.assertIn("rr", failed)
 
 
 class RegimeTests(unittest.TestCase):
@@ -694,6 +806,28 @@ class WalkForwardTests(unittest.TestCase):
         self.assertIn("2 of 5", checks["fold_majority"]["detail"])
         self.assertFalse(gate["passed"])
 
+    def test_a_thin_fold_fails_the_sample_check(self):
+        folds = [
+            {"fold": 1, "metrics": {"trades": 10, "expectancy_pct": 2.0}},
+            {"fold": 2, "metrics": {"trades": 2, "expectancy_pct": 4.0}},
+            {"fold": 3, "metrics": {"trades": 10, "expectancy_pct": 1.0}},
+            {"fold": 4, "metrics": {"trades": 10, "expectancy_pct": 0.5}},
+            {"fold": 5, "metrics": {"trades": 10, "expectancy_pct": 1.0}},
+        ]
+        gate = backtest_engine._walk_forward_gate(
+            folds,
+            {
+                "trades": 42,
+                "expectancy_pct": 1.0,
+                "profit_factor": 1.5,
+                "max_drawdown_pct": 5.0,
+                "concentration": 0.3,
+            },
+        )
+        checks = {check["name"]: check for check in gate["checks"]}
+        self.assertFalse(checks["fold_sample"]["passed"])
+        self.assertIn("2", checks["fold_sample"]["detail"])
+
     def test_short_history_is_an_explicit_walk_forward_failure(self):
         result = backtest_engine.run_walk_forward(
             bars_by_symbol={"SOL": _trend_bars(80)}, assets={"SOL": 1}
@@ -964,6 +1098,71 @@ class TradingApiTests(unittest.TestCase):
         stored = [s for s in self.container.repos.trading.latest_signals(50) if s["symbol"] == "SOL"]
         self.assertEqual(len(stored), 1)
         self.assertTrue(any("already recorded" in item["reason"] for item in second["skipped"]))
+
+    def test_automatic_paper_entry_requires_a_passed_preflight(self):
+        self._store_bars("SOL", _breakout_only())
+        self.container.trading.history.refresh_quotes = lambda *a, **k: {
+            "updated": [], "source": "test"
+        }
+
+        status, payload = self.call(
+            "POST", "/api/trading/scan", body={"execute_paper": True}
+        )
+
+        self.assertEqual(status, 200)
+        outcomes = [item for item in payload["outcomes"] if item["symbol"] == "SOL"]
+        self.assertEqual(len(outcomes), 1)
+        outcome = outcomes[0]
+        self.assertEqual(outcome["outcome"], "signal")
+        self.assertEqual(outcome["execution"], "blocked")
+        self.assertFalse(outcome["preflight"]["passed"])
+        self.assertIn("backtest", outcome["preflight"]["reason"])
+        self.assertEqual(self.container.repos.trading.positions("paper"), [])
+        event = next(
+            item for item in self.container.repos.trading.events(limit=20)
+            if item["kind"] == "preflight"
+        )
+        self.assertIn("Automatic entry blocked", event["message"])
+
+    def test_automatic_paper_entry_fills_after_a_passing_preflight(self):
+        self._store_bars("BTC", _trend_bars(200))
+        self._store_bars("SOL", _breakout_only())
+        self.container.trading.history.refresh_quotes = lambda *a, **k: {
+            "updated": [], "source": "test"
+        }
+        run_id = self.container.repos.trading.create_backtest(
+            {"strategy": "composite", "params": {}, "universe": ["SOL"]}
+        )
+        self.container.repos.trading.complete_backtest(
+            run_id,
+            metrics={
+                "trades": 50,
+                "expectancy_pct": 0.4,
+                "profit_factor": 1.4,
+                "max_drawdown_pct": 8.0,
+                "concentration": 0.2,
+            },
+            equity=[],
+            trades=[],
+            gate={
+                "passed": True,
+                "method": "walk_forward",
+                "folds": 5,
+                "fold_results": [{"fold": index} for index in range(1, 6)],
+                "selected_rules": ["composite"],
+            },
+        )
+
+        status, payload = self.call(
+            "POST", "/api/trading/scan", body={"execute_paper": True}
+        )
+
+        self.assertEqual(status, 200)
+        outcomes = [item for item in payload["outcomes"] if item["symbol"] == "SOL"]
+        self.assertEqual(len(outcomes), 1)
+        self.assertEqual(outcomes[0]["execution"], "paper_open")
+        self.assertTrue(outcomes[0]["preflight"]["passed"])
+        self.assertEqual(len(self.container.repos.trading.positions("paper")), 1)
 
     def test_manual_paper_close_is_excluded_from_promotion_evidence(self):
         asset_id = self.container.repos.assets.ensure("SOL", "crypto", "Solana")

@@ -47,7 +47,7 @@ def _mk(
     if risk <= 0 or reward <= 0:
         return None
     rr = reward / risk
-    if rr < 1.5:
+    if rr < 2.0:
         return None
     return SignalCandidate(
         symbol=symbol,

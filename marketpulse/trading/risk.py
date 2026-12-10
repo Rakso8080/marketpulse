@@ -19,6 +19,10 @@ from marketpulse.trading.models import (
     SignalCandidate,
 )
 
+MIN_SCORE = 0.55
+MIN_CONFIDENCE = 0.50
+MIN_RR = 2.0
+
 
 def live_size(size_usd: float, config: RiskConfig) -> float:
     """The operator's hard live cap. Live is never sized past it; paper is."""
@@ -48,7 +52,19 @@ def evaluate(
         )
 
     check("setup", signal.stop < signal.entry < signal.target, "stop < entry < target")
-    check("rr", signal.rr >= 1.5, "reward/risk at least 1.5", rr=round(signal.rr, 3))
+    check("rr", signal.rr >= MIN_RR, "reward/risk at least {}".format(MIN_RR), rr=round(signal.rr, 3))
+    check(
+        "score",
+        signal.score >= MIN_SCORE,
+        "setup score at least {}".format(MIN_SCORE),
+        score=round(float(signal.score), 3),
+    )
+    check(
+        "confidence",
+        signal.confidence >= MIN_CONFIDENCE,
+        "confidence at least {}".format(MIN_CONFIDENCE),
+        confidence=round(float(signal.confidence), 3),
+    )
     check("allowlist", signal.symbol in TRADABLE_SYMBOLS, "asset is on the mint allowlist")
     check("open_positions", portfolio.open_positions < config.max_positions, "maximum open positions", open=portfolio.open_positions, max=config.max_positions)
     check("duplicate", signal.symbol not in portfolio.open_symbols, "no second position in the same asset")

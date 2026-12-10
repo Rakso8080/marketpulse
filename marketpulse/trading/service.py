@@ -17,7 +17,7 @@ from marketpulse.domain import AssetRecord, parse_iso, to_iso, utcnow
 from marketpulse.logging_setup import get_logger
 from marketpulse.providers import CachedFetcher
 from marketpulse.trading import backtest as backtest_engine
-from marketpulse.trading import history, regime as regime_engine, rules as rulebook, strategy
+from marketpulse.trading import history, preflight as preflight_engine, regime as regime_engine, rules as rulebook, strategy
 from marketpulse.trading.execution import JupiterBroker, LiveUnavailable
 from marketpulse.trading.jupiter import JupiterClient
 from marketpulse.trading.models import (
@@ -563,6 +563,11 @@ class TradingService:
                     gate_passed=gate_passed,
                     quote_age_seconds=self._quote_age(self._quote(asset_id)),
                 )
+                preflight = (
+                    self._preflight(strategy_id, rule_id, candidate, regime)
+                    if decision.approved
+                    else None
+                )
                 signal_id = self.repos.trading.insert_signal(
                     {
                         "created_at": to_iso(now),
@@ -590,18 +595,18 @@ class TradingService:
                     record["mint"] = spec["mint"]
                     record["risk"] = decision.to_dict()
                     created.append(record)
-                outcomes.append(
-                    {
-                        "symbol": symbol,
-                        "bars": len(bars),
-                        "outcome": "signal" if decision.approved else "rejected",
-                        "rule": rule_id,
-                        "regime": regime_payload,
-                        "signal_id": signal_id,
-                        "size_usd": round(float(decision.size_usd), 2) if decision.approved else 0.0,
-                        "reason": None if decision.approved else self._first_failure(decision),
-                    }
-                )
+                outcome = {
+                    "symbol": symbol,
+                    "bars": len(bars),
+                    "outcome": "signal" if decision.approved else "rejected",
+                    "rule": rule_id,
+                    "regime": regime_payload,
+                    "signal_id": signal_id,
+                    "size_usd": round(float(decision.size_usd), 2) if decision.approved else 0.0,
+                    "preflight": preflight,
+                    "reason": None if decision.approved else self._first_failure(decision),
+                }
+                outcomes.append(outcome)
                 self.repos.trading.add_event(
                     kind="signal",
                     message="{} {} {}".format(
@@ -610,10 +615,27 @@ class TradingService:
                         "approved" if decision.approved else "rejected",
                     ),
                     mode=mode,
-                    context={"signal_id": signal_id, "checks": decision.checks},
+                    context={"signal_id": signal_id, "checks": decision.checks, "preflight": preflight},
                 )
-                if decision.approved and execute_paper and mode == "paper":
+                auto_entry = decision.approved and (
+                    (execute_paper and mode == "paper")
+                    or (mode == "live" and bool(state.get("armed")))
+                )
+                if auto_entry and preflight and not preflight["passed"]:
+                    outcome["execution"] = "blocked"
+                    outcome["reason"] = "preflight: " + str(preflight.get("reason") or "failed")
+                    self.repos.trading.add_event(
+                        kind="preflight",
+                        level="warning",
+                        mode=mode,
+                        message="Automatic entry blocked for {}: {}".format(
+                            symbol, preflight.get("reason") or "preflight failed"
+                        ),
+                        context={"signal_id": signal_id, "preflight": preflight},
+                    )
+                elif decision.approved and execute_paper and mode == "paper":
                     self._execute_paper(record or {"id": signal_id, **candidate.to_dict(), "mint": spec["mint"]})
+                    outcome["execution"] = "paper_open"
                     portfolio = self._portfolio_for_risk("paper")
                 elif decision.approved and mode == "live" and bool(state.get("armed")):
                     try:
@@ -623,6 +645,7 @@ class TradingService:
                             int(state.get("slippage_bps") or 50),
                             config=config,
                         )
+                        outcome["execution"] = "live_open"
                         self.repos.trading.update_signal(signal_id, status="live_open")
                         self.repos.trading.add_event(
                             kind="fill", mode="live",
@@ -672,6 +695,27 @@ class TradingService:
             if not check["passed"]:
                 return "{}: {}".format(check["name"], check.get("message") or "failed")
         return "risk rejected"
+
+    def _preflight(
+        self,
+        strategy_id: str,
+        rule_id: Optional[str],
+        candidate: SignalCandidate,
+        regime: Any,
+    ) -> Dict[str, Any]:
+        """Check the exact rule's fresh walk-forward evidence before an entry."""
+        run = backtest_engine.published_run(
+            self.repos.trading.latest_backtest(strategy_id)
+        )
+        finished_at = (run or {}).get("finished_at") or (run or {}).get("created_at")
+        return preflight_engine.evaluate(
+            signal=candidate,
+            rule_id=rule_id,
+            strategy_id=strategy_id,
+            run=run,
+            regime=regime,
+            age_days=self._age_days(finished_at),
+        )
 
     def _execute_paper(self, signal: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         if not signal.get("id"):
