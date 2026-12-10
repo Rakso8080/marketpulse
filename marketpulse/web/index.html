@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f7f7f5">
+<title>MarketPulse — local market research</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#view">Skip to content</a>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="#/" aria-label="MarketPulse home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26">
+          <path d="M2 22 L9 14 L14 19 L21 8 L30 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="30" cy="18" r="2.6" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-text"><span class="brand-name"><strong>Market</strong>Pulse</span><span class="brand-sub">local research engine</span></span>
+    </a>
+
+    <nav class="nav" aria-label="Sections">
+      <a href="#/" data-nav="overview"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Overview</a>
+      <a href="#/briefing" data-nav="briefing"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Briefing</a>
+      <a href="#/spider" data-nav="spider"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><path d="M10.5 7.4 6.4 15.6M13.5 7.4l4.1 8.2M7.6 18h8.8"/></svg>Spider</a>
+      <a href="#/signals" data-nav="signals"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg>Signals</a>
+      <a href="/sniper"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Sniper</a>
+      <a href="#/news" data-nav="news"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg>News</a>
+      <a href="#/providers" data-nav="providers"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></svg>Providers</a>
+    </nav>
+
+    <div class="side-section">
+      <div class="side-head">
+        <span>Watchlist</span>
+        <button class="icon-btn" id="watchlist-refresh" title="Refresh watchlist" aria-label="Refresh watchlist">↻</button>
+      </div>
+      <div id="watchlist" class="watchlist"><p class="muted small">Loading…</p></div>
+    </div>
+
+    <div class="side-foot">
+      <div class="health-pill" id="health-pill">
+        <span class="dot" id="health-dot"></span><span id="health-text">checking…</span>
+      </div>
+      <p class="disclaimer">Research output only. Not investment advice. No trades are executed.</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="page-title">Overview</h1>
+        <p id="page-sub" class="muted small">Market breadth, tracked quotes, movers and stored headlines.</p>
+      </div>
+      <div class="topbar-actions">
+        <form class="search" id="search-form" autocomplete="off" role="search">
+          <input id="search-input" list="asset-list" type="search"
+                 placeholder="Search assets…" aria-label="Search assets">
+          <datalist id="asset-list"></datalist>
+          <button type="submit" class="search-btn" aria-label="Search">↵</button>
+        </form>
+        <button class="btn" id="sync-btn" title="Collect fresh quotes and headlines">Sync data</button>
+        <button class="btn btn-accent" id="scan-btn" title="Run the opportunity scanner">Run scan</button>
+      </div>
+    </header>
+
+    <main id="view" class="view" aria-live="polite">
+      <div class="skeleton-wrap"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    </main>
+
+    <footer class="page-foot">
+      <div class="page-foot-row">
+        <span>MarketPulse · data from public providers · timestamps in UTC</span>
+        <a href="/api/health" target="_blank" rel="noopener">raw health JSON</a>
+      </div>
+    </footer>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="assertive"></div>
+<script src="/static/api.js"></script>
+<script src="/static/ui.js"></script>
+<script src="/static/mission-client.js"></script>
+<script src="/static/spider-playback.js"></script>
+<script src="/static/spider-live.js"></script>
+<script src="/static/mission-view.js"></script>
+<script src="/static/view-overview.js"></script>
+<script src="/static/view-asset.js"></script>
+<script src="/static/view-signals.js"></script>
+<script src="/static/view-news.js"></script>
+<script src="/static/view-providers.js"></script>
+<script src="/static/view-briefing.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

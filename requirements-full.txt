@@ -1,0 +1,10 @@
+# Recommended (optional) stack. The application runs without these via the
+# stdlib dev server; installing them gives you FastAPI + uvicorn for the ASGI app.
+#
+#   python3 -m venv .venv
+#   . .venv/bin/activate
+#   pip install -r requirements-full.txt
+#
+requests>=2.28
+fastapi>=0.110
+uvicorn[standard]>=0.29

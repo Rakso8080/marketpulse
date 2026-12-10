@@ -1,0 +1,13 @@
+# MarketPulse — dependency notes
+#
+# The backend is deliberately runnable with the Python standard library alone
+# plus `requests`. On this machine requests is already installed, so nothing has
+# to be installed to run `python -m marketpulse serve`.
+#
+# Required (already present on the development machine):
+requests>=2.28
+
+# Optional — recommended HTTP stack. Install to serve the same app through
+# FastAPI/uvicorn instead of the stdlib development server:
+#   pip install -r requirements-full.txt
+# (kept in a separate file so the base install stays dependency-free)
