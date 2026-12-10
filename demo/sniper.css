@@ -97,6 +97,18 @@
   .desk-strip .stat:nth-child(4) { order: 5; grid-column: 1 / -1; }
   .desk-strip .stat:nth-child(5) { order: 4; }
   .sniper-view { padding: 16px; }
+  .backtest-layout { grid-template-columns: minmax(0, 1fr); }
+  .backtest-layout > .card { min-width: 0; }
+  .backtest-layout .form-grid,
+  .backtest-layout .field,
+  .backtest-layout .table-wrap,
+  .panel .table-wrap { min-width: 0; width: 100%; }
+  .backtest-layout .field select,
+  .backtest-layout .field input { width: 100%; max-width: 100%; }
+  .backtest-layout .check input[type="checkbox"] {
+    width: auto; max-width: none; flex: none;
+    padding: 0; border: 0; border-radius: 0; background: transparent;
+  }
   .sniper-view .stat .s { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
   .scan-table thead { display: none; }
   .scan-table, .scan-table tbody, .scan-table tr, .scan-table td { display: block; width: 100%; }

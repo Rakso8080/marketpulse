@@ -76,14 +76,14 @@
       var regime = f.regime || {};
       return "<tr><td>#" + esc(f.fold) + '</td><td class="muted">' + esc(epochDate(f.test_start_ts)) + " → " + esc(epochDate(f.test_end_ts)) + '</td><td><b>' + esc(f.selected_rule || "composite") + '</b><div class="muted small">' + esc(why) + '</div></td><td class="mono">' + esc(regime.label || "—") + '</td><td class="mono">' + esc(fm.trades || 0) + '</td><td class="mono ' + cls(fm.total_return_pct) + '">' + esc(pct(fm.total_return_pct)) + '</td><td class="mono ' + cls(fm.expectancy_pct) + '">' + esc(pct(fm.expectancy_pct)) + '</td><td class="mono">' + esc(num(fm.max_drawdown_pct, 2) + "%") + "</td></tr>";
     }).join("");
-    var foldTable = folds.length ? '<h3 style="margin-top:14px">Walk-forward folds</h3><p class="muted small">Each fold measures the rules on its expanding in-sample history, then trades the pick with fresh cash out of sample. Nothing later than the fold end is visible. The regime column is the shared BTC-or-SOL filter resolved at the fold end.</p><table class="table"><thead><tr><th>Fold</th><th>Out-of-sample window</th><th>Rule selected in-sample</th><th>Regime at fold end</th><th>Trades</th><th>Return</th><th>Avg trade %</th><th>Max DD</th></tr></thead><tbody>' + foldRows + "</tbody></table>" : "";
+    var foldTable = folds.length ? '<h3 style="margin-top:14px">Walk-forward folds</h3><p class="muted small">Each fold measures the rules on its expanding in-sample history, then trades the pick with fresh cash out of sample. Nothing later than the fold end is visible. The regime column is the shared BTC-or-SOL filter resolved at the fold end.</p><div class="table-wrap"><table class="table"><thead><tr><th>Fold</th><th>Out-of-sample window</th><th>Rule selected in-sample</th><th>Regime at fold end</th><th>Trades</th><th>Return</th><th>Avg trade %</th><th>Max DD</th></tr></thead><tbody>' + foldRows + "</tbody></table></div>" : "";
     var gateName = g.method === "walk_forward" ? "Walk-forward" : "Holdout";
     return '<div class="gate ' + (g.passed ? "pass" : "fail") + '"><div class="gate-head"><h3>' + gateName + " verdict: " + (g.passed ? "PASS" : "NOT PASSED") + '</h3><span class="pill ' + (g.passed ? "long" : "rejected") + '">' + esc(g.passed ? "stored pass" : "stored fail") + '</span></div><div class="check-list">' + checks + "</div>" +
       (verdictNote ? '<p class="desk-note">' + esc(verdictNote) + "</p>" : "") +
       '<p class="muted small">Stored result of run #' + esc(run.id) + ". The live gate reads the newest completed run for the configured strategy, ignores evidence older than 30 days, and also requires 20 closed paper trades with positive net expectancy.</p></div>" +
       '<div class="metric-grid" style="margin-top:12px">' + metrics + "</div>" + foldTable +
       '<div class="chart-wrap" style="margin-top:12px">' + equityChart(run.equity || []) + "</div>" +
-      (trades ? '<h3 style="margin-top:14px">Out-of-sample trades</h3><table class="table"><thead><tr><th>Asset</th><th>Fold</th><th>Entry</th><th>In</th><th>Out</th><th>P&L</th><th>%</th><th>Exit</th></tr></thead><tbody>' + trades + "</tbody></table>" : "");
+      (trades ? '<h3 style="margin-top:14px">Out-of-sample trades</h3><div class="table-wrap"><table class="table"><thead><tr><th>Asset</th><th>Fold</th><th>Entry</th><th>In</th><th>Out</th><th>P&L</th><th>%</th><th>Exit</th></tr></thead><tbody>' + trades + "</tbody></table></div>" : "");
   }
 
   function create(panel, shell) {
@@ -130,13 +130,13 @@
       var results = '<div class="card">' + (run
         ? '<div class="panel-head"><div><h2>Results · run #' + esc(run.id) + '</h2><p class="muted small">' + esc(date(run.created_at)) + " · strategy " + esc(run.strategy || "—") + " · stored result, not the live gate</p>" + runAssumptions(run) + "</div></div>" + backtestResult(run, status)
         : '<h2>Results</h2><div class="empty"><strong>No run selected.</strong><br>Run a backtest above, or open a stored run from Recent runs below.</div>') + "</div>";
-      var history = backtests.length ? '<div class="card"><h3>Recent runs</h3><table class="table"><thead><tr><th>#</th><th>When</th><th>Trades</th><th>Return</th><th>Max DD</th><th>Stored verdict</th></tr></thead><tbody>' +
+      var history = backtests.length ? '<div class="card"><h3>Recent runs</h3><div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>When</th><th>Trades</th><th>Return</th><th>Max DD</th><th>Stored verdict</th></tr></thead><tbody>' +
         backtests.map(function (r) {
           var m = r.metrics || {};
           var g = r.gate || {};
           var open = run && run.id === r.id;
           return "<tr" + (open ? ' class="selected"' : "") + "><td><button class=\"btn btn-sm\" data-action=\"open-run\" data-id=\"" + esc(r.id) + '">#' + esc(r.id) + "</button>" + (open ? '<div class="muted small">viewing</div>' : "") + '</td><td>' + esc(date(r.created_at)) + '</td><td class="mono">' + esc(m.trades || 0) + '</td><td class="mono ' + cls(m.total_return_pct) + '">' + esc(pct(m.total_return_pct)) + '</td><td class="mono">' + esc(num(m.max_drawdown_pct, 2) + "%") + '</td><td>' + (g.passed ? '<span class="pill long">pass</span>' : '<span class="pill rejected">fail</span>') + "</td></tr>";
-        }).join("") + "</tbody></table></div>" : '<div class="card"><h3>Recent runs</h3><div class="empty">No stored runs yet. Your first completed backtest will appear here with its stored verdict.</div></div>';
+        }).join("") + "</tbody></table></div></div>" : '<div class="card"><h3>Recent runs</h3><div class="empty">No stored runs yet. Your first completed backtest will appear here with its stored verdict.</div></div>';
       panel.innerHTML = '<div class="panel-head"><div><h2>Backtest lab</h2><p class="muted small">The gate is deliberately strict: aggregate out-of-sample trades across rolling folds, positive expectancy after costs, and a drawdown cap.</p></div></div><div class="backtest-layout">' + form + results + "</div>" + history;
     }
 
